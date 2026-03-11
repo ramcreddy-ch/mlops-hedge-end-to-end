@@ -1,0 +1,63 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: alpha-signal-serving
+  namespace: ml-serving
+  labels:
+    app: alpha-signal-serving
+    team: quant-platform
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: alpha-signal-serving
+  template:
+    metadata:
+      labels:
+        app: alpha-signal-serving
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+    spec:
+      serviceAccountName: kserve-sa
+      tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
+      containers:
+        - name: model-server
+          image: mlops-serving:latest
+          ports:
+            - containerPort: 8080
+              name: http
+            - containerPort: 8081
+              name: grpc
+          resources:
+            requests:
+              cpu: "2"
+              memory: "4Gi"
+              nvidia.com/gpu: "1"
+            limits:
+              cpu: "4"
+              memory: "8Gi"
+              nvidia.com/gpu: "1"
+          livenessProbe:
+            httpGet:
+              path: /v1/models/alpha-signal-predictor
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /v1/models/alpha-signal-predictor
+              port: 8080
+            initialDelaySeconds: 15
+            periodSeconds: 5
+          env:
+            - name: MODEL_NAME
+              value: "alpha-signal-predictor"
+            - name: ENVIRONMENT
+              valueFrom:
+                configMapKeyRef:
+                  name: serving-config
+                  key: ENVIRONMENT

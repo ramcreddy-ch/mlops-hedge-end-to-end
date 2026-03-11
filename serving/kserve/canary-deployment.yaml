@@ -1,0 +1,20 @@
+apiVersion: serving.kserve.io/v1beta1
+kind: InferenceService
+metadata:
+  name: alpha-signal-predictor
+  namespace: ml-serving
+spec:
+  predictor:
+    canaryTrafficPercent: 10
+    pytorch:
+      storageUri: "s3://mlops-model-artifacts/alpha-transformer/canary"
+      runtimeVersion: "0.9.0"
+      resources:
+        requests:
+          nvidia.com/gpu: "1"
+        limits:
+          nvidia.com/gpu: "1"
+    tolerations:
+      - key: "nvidia.com/gpu"
+        operator: "Exists"
+        effect: "NoSchedule"

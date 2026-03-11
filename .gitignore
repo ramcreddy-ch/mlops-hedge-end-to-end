@@ -1,0 +1,68 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.eggs/
+*.egg
+.venv/
+venv/
+env/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# ML artifacts
+mlruns/
+mlartifacts/
+*.h5
+*.pt
+*.pth
+*.onnx
+*.pkl
+*.joblib
+models/
+
+# Data
+data/raw/
+data/processed/
+*.csv
+*.parquet
+*.feather
+!data-pipeline/dvc/
+
+# DVC
+/data-pipeline/dvc/data/
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.backup
+*.tfplan
+.terraform.lock.hcl
+crash.log
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker
+*.tar
+
+# Secrets
+.env
+*.pem
+*.key
+credentials/
+
+# Logs
+*.log
+logs/

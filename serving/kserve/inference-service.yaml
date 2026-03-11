@@ -1,0 +1,44 @@
+apiVersion: serving.kserve.io/v1beta1
+kind: InferenceService
+metadata:
+  name: alpha-signal-predictor
+  namespace: ml-serving
+  annotations:
+    serving.kserve.io/deploymentMode: Serverless
+    sidecar.istio.io/inject: "true"
+spec:
+  predictor:
+    serviceAccountName: kserve-sa
+    minReplicas: 3
+    maxReplicas: 20
+    scaleTarget: 10
+    scaleMetric: concurrency
+    containerConcurrency: 4
+    timeout: 30
+    pytorch:
+      storageUri: "s3://mlops-model-artifacts/alpha-transformer/production"
+      runtimeVersion: "0.9.0"
+      resources:
+        requests:
+          cpu: "2"
+          memory: "4Gi"
+          nvidia.com/gpu: "1"
+        limits:
+          cpu: "4"
+          memory: "8Gi"
+          nvidia.com/gpu: "1"
+    tolerations:
+      - key: "nvidia.com/gpu"
+        operator: "Exists"
+        effect: "NoSchedule"
+  transformer:
+    containers:
+      - name: market-data-transformer
+        image: ${ECR_REPO}/mlops-transformer:latest
+        resources:
+          requests:
+            cpu: "1"
+            memory: "2Gi"
+        env:
+          - name: FEATURE_STORE_URL
+            value: "http://feast-serving.ml-serving:6566"

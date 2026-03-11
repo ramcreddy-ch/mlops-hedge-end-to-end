@@ -1,0 +1,57 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: trading-alerts
+  namespace: monitoring
+spec:
+  groups:
+    - name: trading.pnl
+      rules:
+        - alert: DailyLossExceeded
+          expr: |
+            sum(increase(model_prediction_pnl_total{environment="production"}[24h])) < -50000
+          for: 5m
+          labels:
+            severity: critical
+            team: quant-platform
+          annotations:
+            summary: "Daily PnL loss exceeds $50,000 threshold — circuit breaker triggered"
+        - alert: ShadowModelOutperforming
+          expr: |
+            sum(increase(model_prediction_pnl_total{deployment="shadow"}[24h]))
+            > sum(increase(model_prediction_pnl_total{deployment="production"}[24h])) * 1.2
+          for: 5d
+          labels:
+            severity: info
+          annotations:
+            summary: "Shadow model PnL 20%+ better than production — consider promotion"
+
+    - name: inference.latency
+      rules:
+        - alert: HighInferenceLatency
+          expr: |
+            histogram_quantile(0.99,
+              rate(inference_request_duration_seconds_bucket{namespace="ml-serving"}[5m])
+            ) > 0.010
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "p99 inference latency exceeds 10ms SLA"
+
+    - name: gpu.health
+      rules:
+        - alert: GPUMemoryNearFull
+          expr: DCGM_FI_DEV_FB_USED / DCGM_FI_DEV_FB_FREE > 0.90
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "GPU memory utilization above 90%"
+        - alert: GPUThermalThrottle
+          expr: DCGM_FI_DEV_GPU_TEMP > 85
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "GPU temperature exceeding 85°C"

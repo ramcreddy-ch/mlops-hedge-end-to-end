@@ -1,0 +1,28 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: mlops-platform
+  namespace: argocd
+spec:
+  description: "MLOps Platform - Hedge Fund Alpha Signal Serving"
+  sourceRepos:
+    - 'https://github.com/ramcreddy-ch/enterprise-mlops-platform.git'
+  destinations:
+    - namespace: ml-serving
+      server: https://kubernetes.default.svc
+    - namespace: ml-training
+      server: https://kubernetes.default.svc
+    - namespace: monitoring
+      server: https://kubernetes.default.svc
+  clusterResourceWhitelist:
+    - group: ''
+      kind: Namespace
+  namespaceResourceWhitelist:
+    - group: 'apps'
+      kind: Deployment
+    - group: 'serving.kserve.io'
+      kind: InferenceService
+    - group: ''
+      kind: Service
+    - group: ''
+      kind: ConfigMap
